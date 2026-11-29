@@ -176,7 +176,19 @@ class PreferencesManager(Mapping):
                 instance=db_pref
             )
         except self.model.DoesNotExist:
-            return self.create_db_pref(section, name, value)
+            # The preference was never stored (nor read) before, so its
+            # current value is the default. Send the signal anyway, otherwise
+            # the first change to a preference goes unnoticed (#237).
+            old_value = self.pref_obj(section=section, name=name).get("default")
+            db_pref = self.create_db_pref(section, name, value)
+            preference_updated.send(
+                sender=self.__class__,
+                section=section,
+                name=name,
+                old_value=old_value,
+                new_value=value,
+                instance=db_pref
+            )
 
         return db_pref
 
