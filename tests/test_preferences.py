@@ -189,6 +189,24 @@ def test_get_field_uses_field_kwargs():
     assert kwargs["required"] is False
 
 
+def test_get_field_kwargs_does_not_mutate_field_kwargs_validators():
+    def no_spaces(value):
+        pass
+
+    class P(StringPreference):
+        name = "test"
+        default = ""
+        field_kwargs = {"validators": [no_spaces]}
+
+    p = P()
+    for _ in range(3):
+        p.get_field_kwargs()
+        p.setup_field()
+
+    assert P.field_kwargs["validators"] == [no_spaces]
+    assert p.get_field_kwargs()["validators"] == [no_spaces, p.validate]
+
+
 def test_preferences_manager_signal(db):
     global_preferences = global_preferences_registry.manager()
     global_preferences["no_section"] = False
