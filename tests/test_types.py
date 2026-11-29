@@ -1,3 +1,4 @@
+import gc
 import os
 import decimal
 import pickle
@@ -14,6 +15,7 @@ from dynamic_preferences.models import GlobalPreferenceModel
 from dynamic_preferences.settings import preferences_settings
 from dynamic_preferences.registries import global_preferences_registry
 from dynamic_preferences import types
+from dynamic_preferences.preferences import Section
 
 from .test_app.models import BlogEntry
 
@@ -293,3 +295,85 @@ def test_deleting_model_also_delete_preference(blog_entry):
 
     with pytest.raises(GlobalPreferenceModel.DoesNotExist):
         GlobalPreferenceModel.objects.get(section="blog", name="featured_entry")
+
+
+def test_deleting_model_clears_cached_preference(blog_entry):
+    # regression test for #314: the row was deleted but the cached raw value
+    # still pointed to the deleted object, so reading the preference raised
+    global_preferences = global_preferences_registry.manager()
+    global_preferences["blog__featured_entry"] = blog_entry
+    assert global_preferences["blog__featured_entry"] == blog_entry
+
+    blog_entry.delete()
+
+    # falls back to the default (the first remaining entry, here none)
+    assert global_preferences["blog__featured_entry"] is None
+
+
+@pytest.fixture
+def extra_model_choice_preferences():
+    registry = global_preferences_registry
+
+    @registry.register
+    class PinnedEntry(types.ModelChoicePreference):
+        section = Section("pins", verbose_name="Pinned things")
+        name = "entry"
+        model = BlogEntry
+        default = None
+
+    @registry.register
+    class OtherPinnedEntry(types.ModelChoicePreference):
+        section = "pins"
+        name = "other_entry"
+        model = BlogEntry
+        default = None
+
+    @registry.register
+    class ThirdPinnedEntry(types.ModelChoicePreference):
+        section = "pins"
+        name = "third_entry"
+        model = BlogEntry
+        default = None
+
+    yield
+    del registry["pins"]
+    del registry.section_objects["pins"]
+
+
+def test_deleting_model_deletes_preferences_in_verbose_named_section(
+    blog_entry, extra_model_choice_preferences
+):
+    # str(Section) is its verbose_name, which the deletion handler used to
+    # filter on, so preferences in such sections were never cleaned up
+    global_preferences = global_preferences_registry.manager()
+    global_preferences["pins__entry"] = blog_entry
+
+    blog_entry.delete()
+
+    assert not GlobalPreferenceModel.objects.filter(
+        section="pins", name="entry"
+    ).exists()
+    assert global_preferences["pins__entry"] is None
+
+
+def test_deleting_model_deletes_all_model_choice_preferences_for_it(
+    blog_entry, extra_model_choice_preferences
+):
+    # every ModelChoicePreference shared one signals_handlers dict, so only
+    # the most recently created preference kept its deletion handler alive
+    gc.collect()
+    global_preferences = global_preferences_registry.manager()
+    global_preferences["pins__other_entry"] = blog_entry
+    global_preferences["pins__third_entry"] = blog_entry
+    pk = str(blog_entry.pk)
+
+    blog_entry.delete()
+
+    assert not GlobalPreferenceModel.objects.filter(raw_value=pk).exists()
+
+
+def test_model_serializer_returns_none_for_missing_object(db):
+    # an object deleted without the pre_delete handler (raw SQL, another
+    # process...) should read as unset rather than raise
+    serializer = global_preferences_registry.get("blog__featured_entry").serializer
+    assert serializer.deserialize("999999") is None

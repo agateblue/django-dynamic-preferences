@@ -258,12 +258,21 @@ def create_deletion_handler(preference):
     """
 
     def delete_related_preferences(sender, instance, *args, **kwargs):
+        # filter on the section *name*: str(Section) returns its verbose_name
         queryset = preference.registry.preference_model.objects.filter(
-            name=preference.name, section=preference.section
+            name=preference.name, section=preference.section.name
         )
         related_preferences = queryset.filter(
             raw_value=preference.serializer.serialize(instance)
         )
+        for db_pref in related_preferences:
+            manager_kwargs = {}
+            linked_instance = getattr(db_pref, "instance", None)
+            if linked_instance is not None:
+                manager_kwargs["instance"] = linked_instance
+            manager = preference.registry.manager(**manager_kwargs)
+            # the cached value still points to the deleted object, drop it too
+            manager.cache.delete(manager.get_cache_key(db_pref.section, db_pref.name))
         related_preferences.delete()
 
     return delete_related_preferences
@@ -310,10 +319,12 @@ class ModelChoicePreference(BasePreferenceType):
     """
     A queryset to filter available model instances.
     """
-    signals_handlers = {}
-
     def __init__(self, *args, **kwargs):
         super(ModelChoicePreference, self).__init__(*args, **kwargs)
+        # one dict per preference: a class-level dict would be shared by every
+        # ModelChoicePreference, so each new preference would drop the last
+        # reference to the previous one's (weakly connected) deletion handler
+        self.signals_handlers = {}
 
         if self.model is not None:
             # Set queryset following model attribute
