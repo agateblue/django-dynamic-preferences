@@ -9,6 +9,7 @@ from django import forms
 from django.db.models import signals
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.conf import settings
+from django.core.exceptions import ImproperlyConfigured
 
 from dynamic_preferences.models import GlobalPreferenceModel
 from dynamic_preferences.settings import preferences_settings
@@ -293,3 +294,13 @@ def test_deleting_model_also_delete_preference(blog_entry):
 
     with pytest.raises(GlobalPreferenceModel.DoesNotExist):
         GlobalPreferenceModel.objects.get(section="blog", name="featured_entry")
+
+
+def test_choice_preference_without_choices_raises_clear_error(no_validate_names):
+    # used to fail with AttributeError: no attribute 'field_attribute'
+    class P(types.ChoicePreference):
+        name = "test"
+        default = "a"
+
+    with pytest.raises(ImproperlyConfigured, match="must define choices"):
+        P().field
