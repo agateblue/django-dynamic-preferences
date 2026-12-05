@@ -4,6 +4,7 @@ in your own project.
 
 """
 from django import forms
+from django.core.exceptions import ImproperlyConfigured
 from django.db.models.signals import pre_delete
 
 from django.core.files.storage import default_storage
@@ -235,7 +236,14 @@ class ChoicePreference(BasePreferenceType):
 
     def get_field_kwargs(self):
         field_kwargs = super(ChoicePreference, self).get_field_kwargs()
-        field_kwargs["choices"] = self.get("choices") or self.field_attribute["initial"]
+        choices = self.get("choices")
+        if not choices:
+            raise ImproperlyConfigured(
+                "{} must define choices (or a get_choices() method)".format(
+                    self.__class__.__name__
+                )
+            )
+        field_kwargs["choices"] = choices
         return field_kwargs
 
     def get_api_additional_data(self):
