@@ -101,8 +101,9 @@ class BasePreferenceType(AbstractPreference):
         kwargs.setdefault("widget", self.get("widget"))
         kwargs.setdefault("required", self.get("required"))
         kwargs.setdefault("initial", self.initial)
-        kwargs.setdefault("validators", [])
-        kwargs["validators"].append(self.validate)
+        # build a new list: field_kwargs.copy() is shallow, so appending to
+        # it would grow the class-level field_kwargs["validators"] every time
+        kwargs["validators"] = list(kwargs.get("validators", [])) + [self.validate]
         return kwargs
 
     def api_repr(self, value):
