@@ -207,3 +207,31 @@ def test_preferences_manager_signal(db):
         "new_value": True,
         "instance": pref
     }.items() <= call_args.items()
+
+
+def test_preferences_manager_signal_on_first_write(db):
+    # the row doesn't exist yet because nothing has read the preference;
+    # the signal used to be skipped in that case (#237)
+    global_preferences = global_preferences_registry.manager()
+    assert not global_preferences.queryset.filter(
+        section="user", name="max_users"
+    ).exists()
+
+    receiver = MagicMock()
+    preference_updated.connect(receiver)
+    try:
+        global_preferences["user__max_users"] = 42
+    finally:
+        preference_updated.disconnect(receiver)
+
+    assert receiver.call_count == 1
+    call_args = receiver.call_args[1]
+    pref = global_preferences.get_db_pref(section="user", name="max_users")
+    assert {
+        "sender": global_preferences.__class__,
+        "section": "user",
+        "name": "max_users",
+        "old_value": global_preferences_registry.get("user__max_users").default,
+        "new_value": 42,
+        "instance": pref,
+    }.items() <= call_args.items()
