@@ -234,6 +234,10 @@ class ModelSerializer(InstanciatedSerializer):
         try:
             pk = self.model._meta.pk.to_python(value)
             return self.model.objects.get(pk=pk)
+        except self.model.DoesNotExist:
+            # the referenced object was deleted without the deletion handler
+            # running (e.g. raw SQL or another process): treat it as unset
+            return None
         except:
             raise self.exception("Value {0} cannot be converted to pk".format(value))
 
