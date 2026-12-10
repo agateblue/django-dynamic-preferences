@@ -283,6 +283,17 @@ def test_model_choice_preference(blog_entry):
     assert in_db.raw_value == str(blog_entry.pk)
 
 
+def test_model_choice_preference_with_missing_object_returns_none(blog_entry):
+    global_preferences = global_preferences_registry.manager()
+    global_preferences["blog__featured_entry"] = blog_entry
+
+    GlobalPreferenceModel.objects.filter(
+        section="blog", name="featured_entry"
+    ).update(raw_value="999999")
+
+    assert global_preferences.get("blog__featured_entry", no_cache=True) is None
+
+
 def test_deleting_model_also_delete_preference(blog_entry):
     global_preferences = global_preferences_registry.manager()
     global_preferences["blog__featured_entry"] = blog_entry

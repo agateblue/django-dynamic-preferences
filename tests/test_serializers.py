@@ -284,6 +284,25 @@ def test_multiple_deserialization():
     ]
 
 
+def test_model_deserialization_missing_object_returns_none(blog_entries):
+    s = serializers.ModelSerializer(BlogEntry)
+
+    assert s.deserialize("999999") is None
+
+
+def test_model_deserialization_missing_object_with_non_int_pk_returns_none(blog_entries):
+    s = serializers.ModelSerializer(BlogEntryWithNonIntPk)
+
+    assert s.deserialize("00000000-0000-0000-0000-000000000000") is None
+
+
+def test_model_deserialization_invalid_pk_still_raises(blog_entries):
+    s = serializers.ModelSerializer(BlogEntry)
+
+    with pytest.raises(s.exception):
+        s.deserialize("not-a-pk")
+
+
 def test_model_multiple_serialization(blog_entries):
     s = serializers.ModelMultipleSerializer(BlogEntry)
     blog_entries = BlogEntry.objects.all()
