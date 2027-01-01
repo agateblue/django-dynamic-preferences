@@ -234,7 +234,9 @@ class ModelSerializer(InstanciatedSerializer):
         try:
             pk = self.model._meta.pk.to_python(value)
             return self.model.objects.get(pk=pk)
-        except:
+        except self.model.DoesNotExist:
+            return None
+        except Exception:
             raise self.exception("Value {0} cannot be converted to pk".format(value))
 
 

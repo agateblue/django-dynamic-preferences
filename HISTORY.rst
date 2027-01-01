@@ -3,6 +3,12 @@
 Changelog
 =========
 
+Unreleased
+**********
+
+- Return ``None`` instead of raising ``SerializationError`` when a
+  ``ModelChoicePreference`` points to a deleted object (#314)
+
 1.17.0 (2025-01-11)
 *******************
 
