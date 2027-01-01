@@ -2,7 +2,7 @@
 django-dynamic-preferences
 =============================
 
-**Important notice: as of january 2027, this project is unmaintained and will stay this way. After close to a year, my attemps at fining other people interested to work on it failed — see https://github.com/agateblue/django-dynamic-preferences/issues/316. They failed in huge part thanks to the worst AI-assisted/enabled wave of spam and malicious takeover attemps disguised as help offers I've ever experienced. 
+**Important notice: as of january 2027, this project is unmaintained and will stay this way. After close to a year, my attemps at fining other people interested to work on it failed — see https://github.com/agateblue/django-dynamic-preferences/issues/316. They failed in huge part thanks to the worst AI-assisted/enabled wave of spam and malicious takeover attemps disguised as help offers I've ever experienced.**
 
 **As no viable way was found for a takeover, I've decided to officially end supporting this project. The PyPi packages will stay in place but, this GitHub repository will become readonly and probably removed at the end of 2027. Prepare accordingly.**
 
